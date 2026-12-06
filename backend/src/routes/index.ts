@@ -1,0 +1,44 @@
+import { Router } from 'express';
+import authRoutes from '@/modules/auth/route';
+import userRoutes from '@/modules/user/route';
+import roleRoutes from '@/modules/role/route';
+import { preferencesRoutes } from '@/modules/preferences';
+import { foldersRoutes } from '@/modules/folders';
+import { templatesRoutes } from '@/modules/templates';
+import { notebooksRoutes } from '@/modules/notebooks';
+import { pagesRoutes } from '@/modules/pages';
+import { documentsRoutes } from '@/modules/documents';
+import { voiceNotesRoutes } from '@/modules/voice-notes';
+import { aiRoutes } from '@/modules/ai';
+import { researchRoutes } from '@/modules/research';
+import { automationsRoutes } from '@/modules/automations';
+import { collaborationRoutes } from '@/modules/collaboration';
+import { exportsRoutes } from '@/modules/exports';
+import { searchRoutes } from '@/modules/search';
+import { studyRoutes } from '@/modules/study';
+import { tasksRoutes } from '@/modules/tasks';
+import { notificationsRoutes } from '@/modules/notifications';
+
+const router = Router();
+
+router.use('/auth', authRoutes);
+router.use('/users', userRoutes);
+router.use('/roles', roleRoutes);
+router.use('/preferences', preferencesRoutes);
+router.use('/folders', foldersRoutes);
+router.use('/templates', templatesRoutes);
+router.use('/notebooks', notebooksRoutes);
+router.use('/pages', pagesRoutes);
+router.use('/documents', documentsRoutes);
+router.use('/voice-notes', voiceNotesRoutes);
+router.use('/ai', aiRoutes);
+router.use('/research', researchRoutes);
+router.use('/automations', automationsRoutes);
+router.use('/collaboration', collaborationRoutes);
+router.use('/exports', exportsRoutes);
+router.use('/search', searchRoutes);
+router.use('/study', studyRoutes);
+router.use('/tasks', tasksRoutes);
+router.use('/notifications', notificationsRoutes);
+
+export default router;

@@ -1,0 +1,34 @@
+{
+  "name": "inkfolio-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Inkfolio AI-Powered Intelligent Notebook Monorepo (Backend, Frontend, and Shared Contracts)",
+  "workspaces": [
+    "packages/*",
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "npm run build --workspace=@inkfolio/shared && concurrently -n api,web -c cyan,magenta \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "start": "concurrently -n api,web -c cyan,magenta \"npm run start --workspace=backend\" \"npm run start --workspace=frontend\"",
+    "build:shared": "npm run build --workspace=@inkfolio/shared",
+    "build:backend": "npm run prisma:generate --workspace=backend && npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "build": "npm run build:shared && npm run build:backend && npm run build:frontend",
+    "typecheck": "npm run typecheck --workspace=@inkfolio/shared && npm run typecheck:test --workspace=backend && npm run typecheck --workspace=frontend",
+    "lint": "npm run lint --workspace=backend && npm run lint --workspace=frontend",
+    "test": "npm run test --workspace=backend",
+    "check": "npm run build:shared && npm run format:check --workspace=backend && npm run lint && npm run typecheck && npm run test && npm run build",
+    "db:generate": "npm run prisma:generate --workspace=backend",
+    "db:push": "npx --workspace=backend prisma db push",
+    "db:migrate": "npm run prisma:migrate --workspace=backend",
+    "db:studio": "npm run prisma:studio --workspace=backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}

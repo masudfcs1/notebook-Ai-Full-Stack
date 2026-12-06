@@ -1,0 +1,750 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  MANAGER
+  EMPLOYEE
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+  PENDING
+  DELETED
+}
+
+enum Provider {
+  LOCAL
+  GOOGLE
+  FACEBOOK
+  APPLE
+  GITHUB
+}
+
+enum OneTimeTokenType {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+  OTP
+}
+
+enum DocumentStatus {
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum VoiceNoteStatus {
+  RECORDED
+  TRANSCRIBING
+  READY
+  FAILED
+}
+
+enum AiMessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}
+
+enum AiFeedback {
+  UP
+  DOWN
+}
+
+enum ResearchStatus {
+  PLANNING
+  RESEARCHING
+  COMPLETED
+  FAILED
+}
+
+enum AutomationFrequency {
+  ONCE
+  DAILY
+  WEEKLY
+  MONTHLY
+  CRON
+}
+
+enum AutomationStatus {
+  ACTIVE
+  PAUSED
+  COMPLETED
+}
+
+enum AutomationRunStatus {
+  RUNNING
+  SUCCESS
+  FAILED
+}
+
+enum SharePermission {
+  OWNER
+  EDITOR
+  COMMENTER
+  VIEWER
+}
+
+enum FlashcardDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+enum ExportFormat {
+  PDF
+  PNG
+  JPEG
+  ZIP
+}
+
+enum ExportStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id         Int        @id @default(autoincrement())
+  uuid       String     @unique @default(uuid())
+  name       String?
+  username   String?    @unique
+  email      String     @unique
+  phone      String?
+  password   String?
+  avatar     String?
+  role       Role       @default(USER)
+  status     UserStatus @default(PENDING)
+  provider   Provider   @default(LOCAL)
+  isVerified Boolean    @default(false)
+  lastLogin  DateTime?
+  loginCount Int        @default(0)
+  createdAt  DateTime   @default(now())
+  deletedAt  DateTime?
+  updatedAt  DateTime   @updatedAt
+
+  loginHistory       LoginHistory[]
+  tokens             RefreshToken[]
+  oneTimeTokens      OneTimeToken[]
+  preferences        UserPreferences?
+  folders            Folder[]
+  notebooks          Notebook[]
+  customTemplates    PageTemplate[]
+  documents          Document[]
+  voiceNotes         VoiceNote[]
+  aiConversations    AiConversation[]
+  researchSessions   ResearchSession[]
+  automations        Automation[]
+  notebookShares     NotebookShare[]   @relation("SharedWithUser")
+  createdShares      NotebookShare[]   @relation("CreatedShares")
+  comments           NotebookComment[] @relation("CommentAuthor")
+  resolvedComments   NotebookComment[] @relation("CommentResolver")
+  activities         ActivityLog[]
+  flashcardDecks     FlashcardDeck[]
+  quizzes            Quiz[]
+  mindMaps           MindMap[]
+  tasks              Task[]
+  notifications      Notification[]
+  exportJobs         ExportJob[]
+
+  @@index([email])
+  @@index([uuid])
+  @@index([role])
+  @@index([status])
+  @@index([deletedAt])
+  @@index([createdAt])
+  @@index([deletedAt, createdAt])
+  @@index([status, deletedAt])
+  @@index([role, deletedAt])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        Int      @id @default(autoincrement())
+  /// HMAC-SHA256 digest. Raw refresh tokens are never persisted.
+  token     String   @unique
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  revoked   Boolean  @default(false)
+  userAgent String?
+  ipAddress String?
+
+  @@index([userId, revoked, expiresAt])
+  @@map("refresh_tokens")
+}
+
+model OneTimeToken {
+  id         Int              @id @default(autoincrement())
+  tokenHash  String           @unique
+  type       OneTimeTokenType
+  userId     Int
+  user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int              @default(0)
+  createdAt  DateTime         @default(now())
+
+  @@index([userId, type, consumedAt, expiresAt])
+  @@index([expiresAt])
+  @@map("one_time_tokens")
+}
+
+model LoginHistory {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress  String?
+  userAgent  String?
+  device     String?
+  browser    String?
+  os         String?
+  successful Boolean  @default(true)
+  message    String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("login_history")
+}
+
+model UserPreferences {
+  id                      Int      @id @default(autoincrement())
+  userId                  Int      @unique
+  user                    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  onboardingCompleted     Boolean  @default(false)
+  usageGoals              String[] @default([])
+  workspaceAppearance     String   @default("warm-paper")
+  theme                   String   @default("system")
+  defaultPageSize         String   @default("A4")
+  defaultTemplateId       String   @default("blank")
+  defaultPaperBg          String   @default("#FAF8F4")
+  editorPreferences       Json     @default("{}")
+  drawingPreferences      Json     @default("{}")
+  aiPreferences           Json     @default("{}")
+  notificationPreferences Json     @default("{}")
+  connectedServices       Json     @default("{}")
+  language                String   @default("en")
+  storageQuotaBytes       Float    @default(2147483648)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@map("user_preferences")
+}
+
+model Folder {
+  id        Int        @id @default(autoincrement())
+  uuid      String     @unique @default(uuid())
+  userId    Int
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  color     String     @default("#6366F1")
+  icon      String     @default("folder")
+  parentId  Int?
+  parent    Folder?    @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Folder[]   @relation("FolderHierarchy")
+  notebooks Notebook[]
+  sortOrder Int        @default(0)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@index([userId])
+  @@index([parentId])
+  @@map("folders")
+}
+
+model Notebook {
+  id                Int               @id @default(autoincrement())
+  uuid              String            @unique @default(uuid())
+  ownerId           Int
+  owner             User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folderId          Int?
+  folder            Folder?           @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  title             String
+  description       String?           @db.Text
+  coverImage        String?
+  coverColor        String            @default("#2B4C7E")
+  icon              String            @default("book-open")
+  pageSize          String            @default("A4")
+  defaultTemplateId String            @default("blank")
+  defaultPaperBg    String            @default("#FAF8F4")
+  theme             String            @default("classic")
+  isFavorite        Boolean           @default(false)
+  isArchived        Boolean           @default(false)
+  isTrashed         Boolean           @default(false)
+  trashedAt         DateTime?
+  lastEditedAt      DateTime          @default(now())
+  sortOrder         Int               @default(0)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  pages              Page[]
+  documents          Document[]
+  voiceNotes         VoiceNote[]
+  aiConversations    AiConversation[]
+  researchSessions   ResearchSession[]
+  sourceAutomations  Automation[]      @relation("AutomationSourceNotebook")
+  outputAutomations  Automation[]      @relation("AutomationOutputNotebook")
+  shares             NotebookShare[]
+  comments           NotebookComment[]
+  activities         ActivityLog[]
+  flashcardDecks     FlashcardDeck[]
+  quizzes            Quiz[]
+  mindMaps           MindMap[]
+  tasks              Task[]
+  exportJobs         ExportJob[]
+
+  @@index([ownerId, isTrashed, isArchived])
+  @@index([folderId])
+  @@index([lastEditedAt])
+  @@map("notebooks")
+}
+
+model Page {
+  id              Int               @id @default(autoincrement())
+  uuid            String            @unique @default(uuid())
+  notebookId      Int
+  notebook        Notebook          @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  title           String            @default("Untitled Page")
+  pageNumber      Int               @default(1)
+  sortOrder       Int               @default(0)
+  templateId      String            @default("blank")
+  paperBackground String            @default("#FAF8F4")
+  pageSize        String            @default("A4")
+  orientation     String            @default("PORTRAIT")
+  richTextContent Json              @default("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}")
+  plainText       String            @default("") @db.Text
+  drawingData     Json              @default("{\"strokes\":[],\"shapes\":[],\"images\":[]}")
+  stickyNotes     Json              @default("[]")
+  layers          Json              @default("[{\"id\":\"layer-text\",\"name\":\"Notes & Text\",\"visible\":true,\"locked\":false,\"order\":0},{\"id\":\"layer-ink\",\"name\":\"Handwriting & Ink\",\"visible\":true,\"locked\":false,\"order\":1},{\"id\":\"layer-sticky\",\"name\":\"Sticky Notes\",\"visible\":true,\"locked\":false,\"order\":2}]")
+  thumbnailUrl    String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  voiceNotes      VoiceNote[]
+  comments        NotebookComment[]
+  tasks           Task[]
+
+  @@index([notebookId, sortOrder])
+  @@map("pages")
+}
+
+model PageTemplate {
+  id             Int      @id @default(autoincrement())
+  uuid           String   @unique @default(uuid())
+  slug           String   @unique
+  userId         Int?
+  user           User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name           String
+  category       String
+  description    String   @default("")
+  isSystem       Boolean  @default(false)
+  paperBg        String   @default("#FAF8F4")
+  patternType    String   @default("blank")
+  previewConfig  Json     @default("{}")
+  defaultContent Json     @default("{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\"}]}")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([userId])
+  @@index([category])
+  @@index([isSystem, category, id])
+  @@map("page_templates")
+}
+
+model Document {
+  id            Int            @id @default(autoincrement())
+  uuid          String         @unique @default(uuid())
+  userId        Int
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId    Int?
+  notebook      Notebook?      @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  title         String
+  originalName  String
+  mimeType      String
+  sizeBytes     Int
+  fileUrl       String
+  storagePath   String
+  pageCount     Int            @default(1)
+  extractedText String         @default("") @db.Text
+  summary       String?        @db.Text
+  status        DocumentStatus @default(READY)
+  annotations   Json           @default("[]")
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  @@index([userId])
+  @@index([userId, updatedAt])
+  @@index([notebookId])
+  @@map("documents")
+}
+
+model VoiceNote {
+  id              Int             @id @default(autoincrement())
+  uuid            String          @unique @default(uuid())
+  userId          Int
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId      Int?
+  notebook        Notebook?       @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  pageId          Int?
+  page            Page?           @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  title           String
+  audioUrl        String
+  storagePath     String
+  mimeType        String
+  durationSeconds Int             @default(0)
+  transcript      String?         @db.Text
+  summary         String?         @db.Text
+  actionItems     Json            @default("[]")
+  status          VoiceNoteStatus @default(RECORDED)
+  errorMessage    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+
+  @@index([userId])
+  @@index([userId, createdAt])
+  @@index([notebookId])
+  @@map("voice_notes")
+}
+
+model AiConversation {
+  id         Int         @id @default(autoincrement())
+  uuid       String      @unique @default(uuid())
+  userId     Int
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId Int?
+  notebook   Notebook?   @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  title      String      @default("New AI Conversation")
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  messages   AiMessage[]
+
+  @@index([userId])
+  @@index([userId, updatedAt])
+  @@index([notebookId])
+  @@map("ai_conversations")
+}
+
+model AiMessage {
+  id             Int            @id @default(autoincrement())
+  uuid           String         @unique @default(uuid())
+  conversationId Int
+  conversation AiConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           AiMessageRole
+  content        String         @db.Text
+  context        Json           @default("{}")
+  citations      Json           @default("[]")
+  feedback       AiFeedback?
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId, createdAt])
+  @@map("ai_messages")
+}
+
+model ResearchSession {
+  id           Int            @id @default(autoincrement())
+  uuid         String         @unique @default(uuid())
+  userId       Int
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId   Int?
+  notebook     Notebook?      @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  query        String         @db.Text
+  plan         Json           @default("[]")
+  summary      String?        @db.Text
+  sources      Json           @default("[]")
+  followUps    Json           @default("[]")
+  status       ResearchStatus @default(COMPLETED)
+  errorMessage String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  @@index([userId])
+  @@index([userId, createdAt])
+  @@index([notebookId])
+  @@map("research_sessions")
+}
+
+model Automation {
+  id               Int                 @id @default(autoincrement())
+  uuid             String              @unique @default(uuid())
+  userId           Int
+  user             User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name             String
+  description      String?             @db.Text
+  instructions     String              @db.Text
+  sourceNotebookId Int?
+  sourceNotebook   Notebook?           @relation("AutomationSourceNotebook", fields: [sourceNotebookId], references: [id], onDelete: SetNull)
+  outputNotebookId Int?
+  outputNotebook   Notebook?           @relation("AutomationOutputNotebook", fields: [outputNotebookId], references: [id], onDelete: SetNull)
+  frequency        AutomationFrequency @default(DAILY)
+  cronExpression   String?
+  timeOfDay        String              @default("09:00")
+  timezone         String              @default("UTC")
+  startDate        DateTime?
+  endDate          DateTime?
+  status           AutomationStatus    @default(ACTIVE)
+  lastRunAt        DateTime?
+  nextRunAt        DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+
+  runs             AutomationRun[]
+
+  @@index([userId, status])
+  @@index([userId, status, nextRunAt])
+  @@index([status, nextRunAt])
+  @@map("automations")
+}
+
+model AutomationRun {
+  id            Int                 @id @default(autoincrement())
+  uuid          String              @unique @default(uuid())
+  automationId  Int
+  automation    Automation          @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  status        AutomationRunStatus @default(RUNNING)
+  startedAt     DateTime            @default(now())
+  finishedAt    DateTime?
+  outputSummary String?             @db.Text
+  outputPageId  Int?
+  errorMessage  String?             @db.Text
+  logs          Json                @default("[]")
+
+  @@index([automationId, startedAt])
+  @@map("automation_runs")
+}
+
+model NotebookShare {
+  id           Int             @id @default(autoincrement())
+  uuid         String          @unique @default(uuid())
+  notebookId   Int
+  notebook     Notebook        @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  userId       Int?
+  user         User?           @relation("SharedWithUser", fields: [userId], references: [id], onDelete: Cascade)
+  invitedEmail String?
+  permission   SharePermission @default(VIEWER)
+  shareToken   String?         @unique
+  isPublicLink Boolean         @default(false)
+  createdById  Int
+  createdBy    User            @relation("CreatedShares", fields: [createdById], references: [id], onDelete: Cascade)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([notebookId])
+  @@index([userId])
+  @@index([userId, updatedAt])
+  @@index([invitedEmail])
+  @@map("notebook_shares")
+}
+
+model NotebookComment {
+  id           Int       @id @default(autoincrement())
+  uuid         String    @unique @default(uuid())
+  notebookId   Int
+  notebook     Notebook  @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  pageId       Int?
+  page         Page?     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  authorId     Int
+  author       User      @relation("CommentAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  content      String    @db.Text
+  mentions     Json      @default("[]")
+  resolved     Boolean   @default(false)
+  resolvedById Int?
+  resolvedBy   User?     @relation("CommentResolver", fields: [resolvedById], references: [id], onDelete: SetNull)
+  resolvedAt   DateTime?
+  position     Json      @default("{}")
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([notebookId, resolved])
+  @@index([pageId])
+  @@map("notebook_comments")
+}
+
+model ActivityLog {
+  id         Int       @id @default(autoincrement())
+  uuid       String    @unique @default(uuid())
+  userId     Int?
+  user       User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  notebookId Int?
+  notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json      @default("{}")
+  createdAt  DateTime  @default(now())
+
+  @@index([userId, createdAt])
+  @@index([notebookId, createdAt])
+  @@map("activity_logs")
+}
+
+model FlashcardDeck {
+  id          Int         @id @default(autoincrement())
+  uuid        String      @unique @default(uuid())
+  userId      Int
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId  Int?
+  notebook    Notebook?   @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  title       String
+  description String?     @db.Text
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  cards       Flashcard[]
+
+  @@index([userId])
+  @@index([notebookId])
+  @@map("flashcard_decks")
+}
+
+model Flashcard {
+  id             Int                 @id @default(autoincrement())
+  uuid           String              @unique @default(uuid())
+  deckId         Int
+  deck           FlashcardDeck       @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  front          String              @db.Text
+  back           String              @db.Text
+  difficulty     FlashcardDifficulty @default(MEDIUM)
+  isFavorite     Boolean             @default(false)
+  easeFactor     Float               @default(2.5)
+  intervalDays   Int                 @default(1)
+  repetitions    Int                 @default(0)
+  nextReviewAt   DateTime            @default(now())
+  lastReviewedAt DateTime?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([deckId])
+  @@index([nextReviewAt])
+  @@map("flashcards")
+}
+
+model Quiz {
+  id             Int       @id @default(autoincrement())
+  uuid           String    @unique @default(uuid())
+  userId         Int
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId     Int?
+  notebook       Notebook? @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  title          String
+  questions      Json      @default("[]")
+  answers        Json      @default("{}")
+  score          Int?
+  totalQuestions Int       @default(0)
+  completedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([notebookId])
+  @@map("quizzes")
+}
+
+model MindMap {
+  id         Int       @id @default(autoincrement())
+  uuid       String    @unique @default(uuid())
+  userId     Int
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId Int?
+  notebook   Notebook? @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  title      String
+  nodes      Json      @default("[]")
+  edges      Json      @default("[]")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([notebookId])
+  @@map("mind_maps")
+}
+
+model Task {
+  id          Int          @id @default(autoincrement())
+  uuid        String       @unique @default(uuid())
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId  Int?
+  notebook    Notebook?    @relation(fields: [notebookId], references: [id], onDelete: SetNull)
+  pageId      Int?
+  page        Page?        @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  title       String
+  description String?      @db.Text
+  dueDate     DateTime?
+  priority    TaskPriority @default(MEDIUM)
+  status      TaskStatus   @default(TODO)
+  tags        String[]     @default([])
+  reminderAt  DateTime?
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([userId, status])
+  @@index([dueDate])
+  @@map("tasks")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  uuid      String   @unique @default(uuid())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  message   String   @db.Text
+  link      String?
+  isRead    Boolean  @default(false)
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model ExportJob {
+  id           Int          @id @default(autoincrement())
+  uuid         String       @unique @default(uuid())
+  userId       Int
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notebookId   Int
+  notebook     Notebook     @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  format       ExportFormat @default(PDF)
+  options      Json         @default("{}")
+  status       ExportStatus @default(PENDING)
+  fileUrl      String?
+  storagePath  String?
+  errorMessage String?
+  createdAt    DateTime     @default(now())
+  completedAt  DateTime?
+
+  @@index([userId, createdAt])
+  @@index([notebookId])
+  @@map("export_jobs")
+}
