@@ -55,7 +55,29 @@ flowchart LR
 
 ---
 
-## 3. Frontend Architecture (`frontend/`)
+## 3. Application Screenshots
+
+### Guest Welcome & Quick Demo Launch
+![Notebook AI Guest Dashboard](docs/screenshots/01-dashboard-guest.png)
+
+### Authenticated Demo Workspace
+![Notebook AI Workspace Dashboard](docs/screenshots/03-dashboard-workspace.png)
+
+### Notebook Studio (TipTap Rich Text, Stylus Ink & Grounded AI Assistant)
+![Notebook Studio Editor](docs/screenshots/04-notebook-studio.png)
+
+### 50+ Page Template Studio
+![Page Template Studio](docs/screenshots/02-templates-gallery.png)
+
+### AI Research & Knowledge Hub
+![AI Research Hub](docs/screenshots/05-ai-research.png)
+
+### Study & Knowledge Studio (Flashcards, Quizzes & Mind Maps)
+![Study Studio](docs/screenshots/06-study-studio.png)
+
+---
+
+## 4. Frontend Architecture (`frontend/`)
 
 ### Core Stack
 - **Framework**: Next.js `14.2.25` (App Router) with React 18 & TypeScript.
@@ -88,7 +110,7 @@ flowchart LR
 
 ---
 
-## 4. Backend Architecture (`backend/`)
+## 5. Backend Architecture (`backend/`)
 
 ### HTTP Middleware Pipeline (`backend/src/app.ts`)
 Every request traverses a defense-in-depth middleware chain:
@@ -119,7 +141,7 @@ All 19 backend modules follow a strict `controller -> route -> service -> valida
 
 ---
 
-## 5. Database Design & Query Performance (`backend/prisma/schema.prisma`)
+## 6. Database Design & Query Performance (`backend/prisma/schema.prisma`)
 
 ### PostgreSQL Data Model (26 Models)
 - **Auth & Users**: `User`, `RefreshToken`, `OneTimeToken`, `LoginHistory`, `UserPreferences`
@@ -142,7 +164,7 @@ Because cloud PostgreSQL deployments (such as remote Neon instances) incur WAN r
 
 ---
 
-## 6. Local Development & Workspace Scripts
+## 7. Local Development & Workspace Scripts
 
 ### Prerequisites
 - Node.js `>=20.0.0`, npm `>=9.0.0`
